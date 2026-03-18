@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Creator Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #111318;
+    --bg3: #181c24;
+    --border: #1e2330;
+    --accent: #e8c84a;
+    --accent2: #4a9eff;
+    --accent3: #ff6b4a;
+    --text: #e8eaf0;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --card: #12151e;
+    --card2: #161a25;
+    --green: #4aff8c;
+    --red: #ff4a6b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  }
+
+  /* TOP NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; height: 60px; border-bottom: 1px solid var(--border);
+    background: var(--bg2); position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 3px; color: var(--accent); }
+  .logo span { color: var(--text2); font-size: 0.9rem; }
+  .nav-badge { background: var(--accent); color: #000; font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 2px; letter-spacing: 1px; margin-left: 10px; }
+  .nav-right { display: flex; gap: 6px; align-items: center; }
+  .nav-tab { padding: 6px 16px; border-radius: 4px; font-size: 0.82rem; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; color: var(--text2); background: transparent; }
+  .nav-tab:hover { color: var(--text); border-color: var(--border); }
+  .nav-tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+  /* LAYOUT */
+  .app { display: flex; height: calc(100vh - 60px); }
+  .sidebar { width: 220px; min-width: 220px; border-right: 1px solid var(--border); background: var(--bg2); padding: 20px 0; display: flex; flex-direction: column; }
+  .main { flex: 1; overflow-y: auto; }
+
+  /* SIDEBAR */
+  .sidebar-section { padding: 0 14px; margin-bottom: 6px; }
+  .sidebar-label { font-size: 0.62rem; letter-spacing: 2px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; padding: 0 10px; margin-bottom: 4px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px; cursor: pointer; color: var(--text2); font-size: 0.84rem; transition: all 0.15s; }
+  .sidebar-item:hover { background: var(--bg3); color: var(--text); }
+  .sidebar-item.active { background: rgba(232,200,74,0.1); color: var(--accent); }
+  .sidebar-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+  .sidebar-pill { margin-left: auto; background: var(--accent3); color: #fff; font-size: 0.6rem; padding: 1px 6px; border-radius: 10px; font-weight: 700; }
+
+  /* VIEWS */
+  .view { display: none; padding: 28px; }
+  .view.active { display: block; }
+
+  /* DASHBOARD VIEW */
+  .dash-header { margin-bottom: 24px; }
+  .dash-header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: 2px; line-height: 1; }
+  .dash-header p { color: var(--text2); font-size: 0.85rem; margin-top: 4px; }
+  .date-badge { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--accent); background: rgba(232,200,74,0.08); border: 1px solid rgba(232,200,74,0.2); padding: 4px 12px; border-radius: 3px; display: inline-block; margin-bottom: 10px; }
+
+  /* STAT ROW */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+  .stat-card .label { font-size: 0.7rem; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; font-family: 'IBM Plex Mono', monospace; }
+  .stat-card .value { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--text); letter-spacing: 1px; margin: 4px 0 2px; }
+  .stat-card .delta { font-size: 0.75rem; color: var(--green); }
+  .stat-card .delta.neg { color: var(--red); }
+
+  /* IDEAS GRID */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 2px; }
+  .btn { padding: 8px 18px; border-radius: 5px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; font-family: 'DM Sans', sans-serif; letter-spacing: 0.5px; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #f5d65a; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+  .btn-accent2 { background: var(--accent2); color: #fff; }
+  .btn-accent2:hover { background: #5aaeff; transform: translateY(-1px); }
+
+  .ideas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .idea-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .idea-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform 0.2s; transform-origin: left; }
+  .idea-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .idea-card:hover::before { transform: scaleX(1); }
+  .idea-card.selected { border-color: var(--accent); background: rgba(232,200,74,0.05); }
+  .idea-card.selected::before { transform: scaleX(1); }
+  .idea-tag { font-size: 0.62rem; letter-spacing: 1.5px; font-family: 'IBM Plex Mono', monospace; color: var(--accent2); margin-bottom: 8px; }
+  .idea-title { font-size: 0.92rem; font-weight: 600; line-height: 1.4; color: var(--text); margin-bottom: 8px; }
+  .idea-meta { font-size: 0.75rem; color: var(--text3); display: flex; gap: 12px; }
+  .idea-hook { font-size: 0.78rem; color: var(--text2); line-height: 1.5; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .idea-actions { margin-top: 12px; display: flex; gap: 8px; }
+  .idea-actions .btn { padding: 5px 12px; font-size: 0.73rem; }
+
+  /* LOADING SPINNER */
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--text2); font-size: 0.85rem; padding: 40px 0; justify-content: center; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SCRIPT VIEW */
+  .script-container { max-width: 860px; }
+  .script-meta { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .meta-badge { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; background: var(--card); border: 1px solid var(--border); padding: 4px 12px; border-radius: 3px; color: var(--text2); }
+  .meta-badge span { color: var(--accent); }
+
+  .script-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 32px; margin-bottom: 20px; line-height: 1.9; font-size: 0.93rem; color: var(--text);
+    position: relative; min-height: 300px;
+  }
+  .script-box .segment { margin-bottom: 20px; }
+  .segment-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 2px; color: var(--accent3); text-transform: uppercase; margin-bottom: 6px; }
+  .segment-text { line-height: 1.9; color: var(--text); }
+  .segment-text em { color: var(--accent); font-style: normal; font-weight: 600; }
+  .segment-tip { background: rgba(74,158,255,0.08); border-left: 2px solid var(--accent2); padding: 8px 12px; font-size: 0.8rem; color: var(--accent2); margin-top: 8px; border-radius: 0 4px 4px 0; }
+
+  /* TELEPROMPTER VIEW */
+  .teleprompter-wrap {
+    background: #000; border-radius: 12px; border: 2px solid var(--border);
+    position: relative; overflow: hidden; margin-bottom: 20px;
+  }
+  .tp-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: var(--bg3); border-bottom: 1px solid var(--border); }
+  .tp-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--accent); letter-spacing: 2px; }
+  .tp-controls { display: flex; gap: 10px; align-items: center; }
+  .tp-scroll-area {
+    height: 420px; overflow: hidden; position: relative;
+    padding: 0 60px;
+    background: #000;
+  }
+  .tp-scroll-area::before, .tp-scroll-area::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 100px; z-index: 10; pointer-events: none;
+  }
+  .tp-scroll-area::before { top: 0; background: linear-gradient(to bottom, #000, transparent); }
+  .tp-scroll-area::after { bottom: 0; background: linear-gradient(to top, #000, transparent); }
+  .tp-line-indicator {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    height: 2px; background: rgba(232,200,74,0.3); z-index: 11; pointer-events: none;
+  }
+  .tp-content-inner {
+    padding: 200px 0;
+    transition: transform 0.1s linear;
+  }
+  .tp-line {
+    font-family: 'DM Sans', sans-serif; font-size: 1.6rem; font-weight: 400;
+    color: rgba(255,255,255,0.2); line-height: 1.7; text-align: center;
+    padding: 4px 0; transition: all 0.3s; cursor: default;
+  }
+  .tp-line.active { color: #fff; font-weight: 500; font-size: 1.75rem; }
+  .tp-line.near { color: rgba(255,255,255,0.55); }
+  .tp-speed-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--text2); }
+  .speed-control { display: flex; align-items: center; gap: 8px; }
+  .speed-btn { width: 28px; height: 28px; border-radius: 4px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .speed-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .play-btn { width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .play-btn.play { background: var(--accent); color: #000; }
+  .play-btn.pause { background: var(--accent3); color: #fff; }
+  .play-btn:hover { transform: scale(1.08); }
+  .tp-progress { height: 3px; background: var(--border); }
+  .tp-progress-bar { height: 100%; background: var(--accent); transition: width 0.1s; }
+
+  .font-slider { -webkit-appearance: none; width: 80px; height: 4px; border-radius: 2px; background: var(--border); outline: none; }
+  .font-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+  /* TOPIC SELECTOR */
+  .topic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .topic-btn { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font-size: 0.8rem; cursor: pointer; transition: all 0.2s; text-align: left; }
+  .topic-btn:hover { border-color: var(--accent2); color: var(--text); }
+  .topic-btn.active { background: rgba(74,158,255,0.1); border-color: var(--accent2); color: var(--accent2); }
+
+  /* ALERTS */
+  .alert { background: rgba(232,200,74,0.08); border: 1px solid rgba(232,200,74,0.25); border-radius: 6px; padding: 12px 16px; font-size: 0.82rem; color: var(--accent); margin-bottom: 16px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.5s infinite; display: inline-block; margin-right: 6px; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* Two column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .tag-chip { display: inline-block; font-size: 0.65rem; padding: 2px 8px; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; letter-spacing: 1px; margin-right: 4px; }
+  .tag-chip.career { background: rgba(74,255,140,0.1); color: var(--green); }
+  .tag-chip.strategy { background: rgba(74,158,255,0.1); color: var(--accent2); }
+  .tag-chip.lifecycle { background: rgba(232,200,74,0.1); color: var(--accent); }
+  .tag-chip.issues { background: rgba(255,107,74,0.1); color: var(--accent3); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">HR STUDIO <span style="font-family:'DM Sans';font-weight:300;font-size:0.75rem;color:var(--text3)">/ Content Command Center</span></div>
+    <div class="nav-badge">AI POWERED</div>
+  </div>
+  <div class="nav-right">
+    <button class="nav-tab active" onclick="switchView('dashboard')">📊 Dashboard</button>
+    <button class="nav-tab" onclick="switchView('script')">✍️ Script Writer</button>
+    <button class="nav-tab" onclick="switchView('teleprompter')">🎙️ Teleprompter</button>
+  </div>
+</nav>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div style="padding:0 14px;margin-bottom:20px">
+      <div style="font-size:0.78rem;color:var(--text2);line-height:1.5">Your HR expertise, transformed into daily YouTube content.</div>
+    </div>
+
+    <div class="sidebar-label">CONTENT PILLARS</div>
+    <div class="sidebar-section">
+      <div class="sidebar-item active" onclick="filterTopic('all')"><span class="icon">🎯</span> All Topics</div>
+      <div class="sidebar-item" onclick="filterTopic('lifecycle')"><span class="icon">🔄</span> Employee Lifecycle</div>
+      <div class="sidebar-item" onclick="filterTopic('strategy')"><span class="icon">♟️</span> Strategic HR</div>
+      <div class="sidebar-item" onclick="filterTopic('career')"><span class="icon">📈</span> Career Growth</div>
+      <div class="sidebar-item" onclick="filterTopic('issues')"><span class="icon">🚧</span> Mid-Level Issues <span class="sidebar-pill">HOT</span></div>
+    </div>
+
+    <hr class="divider" style="margin:10px 14px">
+
+    <div class="sidebar-label">TOOLS</div>
+    <div class="sidebar-section">
+      <div class="sidebar-item" onclick="switchView('script')"><span class="icon">✍️</span> Write Script</div>
+      <div class="sidebar-item" onclick="switchView('teleprompter')"><span class="icon">🎙️</span> Teleprompter</div>
+    </div>
+
+    <div style="margin-top:auto;padding:14px">
+      <div style="background:rgba(232,200,74,0.07);border:1px solid rgba(232,200,74,0.15);border-radius:6px;padding:12px;">
+        <div style="font-size:0.7rem;color:var(--accent);font-weight:600;letter-spacing:1px;margin-bottom:4px">YOUR NICHE</div>
+        <div style="font-size:0.75rem;color:var(--text2);line-height:1.5">Middle-level HR professionals stuck at career plateaus</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- ===== DASHBOARD VIEW ===== -->
+    <div class="view active" id="view-dashboard">
+      <div class="dash-header">
+        <div class="date-badge" id="today-date">Loading...</div>
+        <h1>Today's Content Briefing</h1>
+        <p>Fresh ideas generated for your HR audience — middle-level professionals craving career growth</p>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="label">Ideas Today</div>
+          <div class="value" id="ideas-count">—</div>
+          <div class="delta">↑ refreshed daily</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Avg Script Length</div>
+          <div class="value">8 MIN</div>
+          <div class="delta">↑ ideal for YouTube</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Target Audience</div>
+          <div class="value">MID HR</div>
+          <div class="delta">Manager → CHRO track</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Content Focus</div>
+          <div class="value">5</div>
+          <div class="delta">Pillars active</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">🔥 Today's Video Ideas</div>
+        <button class="btn btn-primary" onclick="generateIdeas()" id="gen-btn">✨ Generate Fresh Ideas</button>
+      </div>
+      <div class="alert">💡 Click any idea to load it into the Script Writer. The AI will write a full, engaging script ready for your teleprompter.</div>
+
+      <div id="ideas-container">
+        <div class="empty-state">
+          <div class="icon">💡</div>
+          <p>Click <strong>"Generate Fresh Ideas"</strong> to get today's content ideas<br>powered by AI and tailored to your HR expertise.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCRIPT VIEW ===== -->
+    <div class="view" id="view-script">
+      <div class="dash-header">
+        <h1>Script Writer</h1>
+        <p>AI-crafted scripts for your selected HR topic — ready to edit and record</p>
+      </div>
+
+      <div id="script-topic-selector">
+        <div class="section-header">
+          <div class="section-title">Choose a Topic</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+          <input type="text" id="custom-topic-input" placeholder="Or type your own topic here..." style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none;min-width:280px">
+          <button class="btn btn-primary" onclick="generateScript()">✍️ Write My Script</button>
+        </div>
+        <div class="topic-grid" id="quick-topics"></div>
+      </div>
+
+      <div id="script-output" style="display:none">
+        <div class="script-meta" id="script-meta-row"></div>
+        <div class="section-header">
+          <div class="section-title">📄 Your Script</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" onclick="resetScript()">← New Topic</button>
+            <button class="btn btn-accent2" onclick="sendToTeleprompter()">🎙️ Send to Teleprompter</button>
+          </div>
+        </div>
+        <div class="script-box fade-in" id="script-content">
+          <div class="loading" id="script-loading"><div class="spinner"></div> Writing your script...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TELEPROMPTER VIEW ===== -->
+    <div class="view" id="view-teleprompter">
+      <div class="dash-header">
+        <h1>Teleprompter</h1>
+        <p>Smooth scrolling, adjustable speed — read naturally while facing the camera</p>
+      </div>
+
+      <div id="tp-no-script" style="display:block">
+        <div class="alert">No script loaded yet. Go to <strong>Script Writer</strong> to generate a script, then click "Send to Teleprompter".</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="switchView('script')">→ Go to Script Writer</button>
+          <button class="btn btn-ghost" onclick="loadSampleScript()">Load Sample Script</button>
+        </div>
+      </div>
+
+      <div id="tp-ready" style="display:none">
+        <div style="display:flex;gap:14px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
+          <div id="tp-script-title" style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;flex:1"></div>
+          <div class="speed-control">
+            <span class="tp-speed-label">SPEED</span>
+            <button class="speed-btn" onclick="changeSpeed(-0.5)">−</button>
+            <span id="speed-display" style="font-family:'IBM Plex Mono',monospace;font-size:0.8rem;color:var(--accent);width:36px;text-align:center">1.0×</span>
+            <button class="speed-btn" onclick="changeSpeed(0.5)">+</button>
+          </div>
+          <div class="speed-control">
+            <span class="tp-speed-label">SIZE</span>
+            <input type="range" class="font-slider" min="1" max="3" step="0.1" value="1.75" oninput="changeFontSize(this.value)">
+          </div>
+          <button class="play-btn play" id="play-btn" onclick="toggleTeleprompter()">▶</button>
+          <button class="btn btn-ghost" onclick="resetTeleprompter()">↺ Reset</button>
+        </div>
+
+        <div class="teleprompter-wrap">
+          <div class="tp-header">
+            <div class="tp-title"><span class="live-dot"></span> TELEPROMPTER ACTIVE</div>
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--text3)" id="tp-line-counter">Line 0 / 0</div>
+          </div>
+          <div class="tp-scroll-area" id="tp-scroll-area">
+            <div class="tp-line-indicator"></div>
+            <div class="tp-content-inner" id="tp-content-inner"></div>
+          </div>
+          <div class="tp-progress"><div class="tp-progress-bar" id="tp-progress-bar" style="width:0%"></div></div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn btn-ghost" onclick="switchView('script')">← Back to Script</button>
+          <button class="btn btn-ghost" onclick="generateScript(currentTopic)">🔄 Regenerate Script</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end .app -->
+
+<script>
+// ============================================================
+//  APP STATE
+// ============================================================
+let currentView = 'dashboard';
+let selectedIdea = null;
+let currentScript = '';
+let currentTopic = '';
+let currentScriptTitle = '';
+
+// Teleprompter state
+let tpLines = [];
+let tpCurrentLine = 0;
+let tpPlaying = false;
+let tpSpeed = 1.0;
+let tpFontSize = 1.75;
+let tpInterval = null;
+let tpSubLine = 0;
+
+const TOPICS = [
+  { label: 'Employee Lifecycle', tag: 'lifecycle', examples: ['onboarding failures', 'offboarding strategy', 'performance cycles'] },
+  { label: 'Strategic HR', tag: 'strategy', examples: ['HR as business partner', 'workforce planning', 'HR metrics that matter'] },
+  { label: 'Career Growth Blocks', tag: 'career', examples: ['why HR pros stall at manager', 'visibility strategies', 'executive presence'] },
+  { label: 'Mid-Level HR Issues', tag: 'issues', examples: ['being too transactional', 'stakeholder management', 'imposter syndrome'] },
+  { label: 'HR Gamut', tag: 'lifecycle', examples: ['comp & benefits', 'talent acquisition', 'L&D strategy'] },
+  { label: 'Promotion Strategies', tag: 'career', examples: ['making the case for yourself', 'sponsorship vs mentorship', 'when to move companies'] },
+];
+
+const HR_IDEAS_BANK = [
+  { title: "Why Most HR Managers Never Make It to CHRO — And What Changes Everything", tag: "career", angle: "Career ceiling analysis", hook: "The gap between HR Manager and CHRO isn't experience — it's one critical mindset shift most never make.", duration: "9 min", type: "career" },
+  { title: "The 5 Silent Killers of an HR Career at Mid-Level", tag: "issues", angle: "Pain point breakdown", hook: "These five invisible patterns are what your leadership notices — even when you don't.", duration: "8 min", type: "issues" },
+  { title: "How to Transform from HR Executor to Strategic Business Partner", tag: "strategy", angle: "Transformation roadmap", hook: "Stop being the 'HR police' and start being the person in the room who shapes strategy.", duration: "10 min", type: "strategy" },
+  { title: "The Employee Lifecycle Audit: Are You Missing These Critical Moments?", tag: "lifecycle", angle: "Practical audit guide", hook: "Most HR pros manage the lifecycle. The best ones design it. Here's the difference.", duration: "8 min", type: "lifecycle" },
+  { title: "Visibility vs. Hard Work: Why Brilliant HR Professionals Get Overlooked", tag: "career", angle: "Career psychology deep-dive", hook: "You're doing everything right — and nobody notices. This video explains why and what to do.", duration: "9 min", type: "career" },
+  { title: "3 Conversations Every Mid-Level HR Pro Must Have This Quarter", tag: "issues", angle: "Actionable playbook", hook: "Most HR managers have the wrong conversations. These three change your career trajectory.", duration: "7 min", type: "issues" },
+  { title: "Why Your Onboarding Is Destroying Retention (And How to Fix It)", tag: "lifecycle", angle: "Problem-solution format", hook: "The average company loses 30% of new hires in year one. Your onboarding is probably why.", duration: "8 min", type: "lifecycle" },
+  { title: "HR Metrics That Actually Impress the C-Suite", tag: "strategy", angle: "Business-facing toolkit", hook: "Stop reporting headcount. Start speaking the language of the boardroom.", duration: "9 min", type: "strategy" },
+  { title: "The Promotion Conversation You're Afraid to Have (With Scripts)", tag: "career", angle: "Script + coaching", hook: "I'll give you the exact words that turn uncomfortable promotion conversations into yes.", duration: "10 min", type: "career" },
+];
+
+// ============================================================
+//  NAV & VIEW SWITCHING
+// ============================================================
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(view === 'dashboard' ? '📊' : view === 'script' ? '✍️' : '🎙️')) t.classList.add('active');
+  });
+  currentView = view;
+  if (view === 'script') populateQuickTopics();
+}
+
+// Fix nav tab click recognition
+document.querySelectorAll('.nav-tab').forEach((tab, i) => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ============================================================
+//  DATE
+// ============================================================
+function setDate() {
+  const d = new Date();
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('today-date').textContent = d.toLocaleDateString('en-US', opts).toUpperCase();
+}
+setDate();
+
+// ============================================================
+//  IDEAS GENERATION
+// ============================================================
+let activeFilter = 'all';
+function filterTopic(filter) {
+  activeFilter = filter;
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  event.target.closest('.sidebar-item').classList.add('active');
+  if (document.getElementById('ideas-container').querySelectorAll('.idea-card').length > 0) {
+    renderIdeas(shuffleAndFilter());
+  }
+}
+
+function shuffleAndFilter() {
+  let pool = [...HR_IDEAS_BANK];
+  if (activeFilter !== 'all') pool = pool.filter(i => i.type === activeFilter);
+  return pool.sort(() => Math.random() - 0.5).slice(0, 6);
+}
+
+async function generateIdeas() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true; btn.textContent = '⏳ Generating...';
+
+  const container = document.getElementById('ideas-container');
+  container.innerHTML = '<div class="loading"><div class="spinner"></div> Generating fresh ideas for your HR audience...</div>';
+
+  // Call Claude API for fresh ideas
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: `You are a YouTube content strategist specializing in HR career content. Generate 6 highly engaging YouTube video ideas for mid-level HR professionals (HR Managers, Senior HR Business Partners, HR specialists aiming for promotion). 
+
+Topics to cover (pick a mix): Employee lifecycle, Strategic HR, HR career growth & stagnation, mid-level HR issues blocking promotions, compensation & benefits, talent management, L&D, performance management.
+
+Return ONLY valid JSON array, no markdown, no preamble:
+[
+  {
+    "title": "Compelling YouTube title (under 70 chars, curiosity-driven)",
+    "tag": "one of: lifecycle|strategy|career|issues",
+    "angle": "3-4 word content angle",
+    "hook": "One sentence opening hook that creates immediate tension or curiosity",
+    "duration": "7-10 min estimate",
+    "type": "one of: lifecycle|strategy|career|issues"
+  }
+]`
+        }]
+      })
+    });
+    const data = await response.json();
+    const raw = data.content.map(c => c.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const ideas = JSON.parse(clean);
+    document.getElementById('ideas-count').textContent = ideas.length;
+    renderIdeas(ideas);
+  } catch(e) {
+    // Fallback to local bank
+    const ideas = shuffleAndFilter();
+    document.getElementById('ideas-count').textContent = ideas.length;
+    renderIdeas(ideas);
+  }
+
+  btn.disabled = false; btn.textContent = '✨ Generate Fresh Ideas';
+}
+
+function renderIdeas(ideas) {
+  const container = document.getElementById('ideas-container');
+  const tagMap = { career: 'CAREER', lifecycle: 'LIFECYCLE', strategy: 'STRATEGY', issues: 'MID-LEVEL ISSUES' };
+  container.innerHTML = `<div class="ideas-grid fade-in">` +
+    ideas.map((idea, i) => `
+      <div class="idea-card" id="idea-${i}" onclick="selectIdea(${i}, this)" data-idea='${JSON.stringify(idea).replace(/'/g,"&#39;")}'>
+        <div class="idea-tag">${tagMap[idea.tag] || idea.tag.toUpperCase()}</div>
+        <div class="idea-title">${idea.title}</div>
+        <div class="idea-meta">
+          <span>⏱ ${idea.duration}</span>
+          <span>📐 ${idea.angle}</span>
+        </div>
+        <div class="idea-hook">"${idea.hook}"</div>
+        <div class="idea-actions">
+          <button class="btn btn-primary" onclick="event.stopPropagation(); loadIdeaToScript(${i}, this)">✍️ Write Script</button>
+          <button class="btn btn-ghost" onclick="event.stopPropagation(); selectIdea(${i}, document.getElementById('idea-${i}'))">Select</button>
+        </div>
+      </div>
+    `).join('') + `</div>`;
+}
+
+function selectIdea(i, el) {
+  document.querySelectorAll('.idea-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIdea = i;
+}
+
+function loadIdeaToScript(i, btn) {
+  const card = btn.closest('.idea-card');
+  const idea = JSON.parse(card.dataset.idea);
+  currentTopic = idea.title;
+  currentScriptTitle = idea.title;
+  switchView('script');
+  document.getElementById('custom-topic-input').value = idea.title;
+  setTimeout(() => generateScript(), 300);
+}
+
+// ============================================================
+//  QUICK TOPICS
+// ============================================================
+function populateQuickTopics() {
+  const grid = document.getElementById('quick-topics');
+  const topics = [
+    "Why HR Managers Get Passed Over for Promotions",
+    "How to Build a Strategic HR Roadmap",
+    "The 5 Stages of Employee Lifecycle (And Where Companies Fail)",
+    "Imposter Syndrome in HR — What Nobody Talks About",
+    "How to Become an HR Business Partner (Not Just HR Support)",
+    "What Mid-Level HR Professionals Must Do Differently in 2025",
+  ];
+  grid.innerHTML = topics.map(t => `
+    <button class="topic-btn" onclick="selectQuickTopic(this, '${t.replace(/'/g,"\\'")}')">
+      ${t}
+    </button>
+  `).join('');
+}
+
+function selectQuickTopic(el, topic) {
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('custom-topic-input').value = topic;
+}
+
+// ============================================================
+//  SCRIPT GENERATION
+// ============================================================
+async function generateScript() {
+  const topic = document.getElementById('custom-topic-input').value.trim();
+  if (!topic) { alert('Please enter or select a topic first.'); return; }
+
+  currentTopic = topic;
+  currentScriptTitle = topic;
+
+  document.getElementById('script-topic-selector').style.display = 'none';
+  const outputEl = document.getElementById('script-output');
+  outputEl.style.display = 'block';
+
+  const metaRow = document.getElementById('script-meta-row');
+  metaRow.innerHTML = `
+    <div class="meta-badge">Topic: <span>${topic.slice(0,50)}${topic.length>50?'...':''}</span></div>
+    <div class="meta-badge">Audience: <span>Mid-Level HR Professionals</span></div>
+    <div class="meta-badge">Format: <span>YouTube 8-10 min</span></div>
+  `;
+
+  const scriptContent = document.getElementById('script-content');
+  scriptContent.innerHTML = '<div class="loading" id="script-loading"><div class="spinner"></div> Writing your script — this takes about 20 seconds...</div>';
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: `Write a highly engaging YouTube video script for HR professionals on the topic: "${topic}"
+
+Target audience: Mid-level HR professionals (HR Managers, Senior HRBPs, Senior HR Specialists) who feel stuck and want to advance their careers.
+
+Format the script in this EXACT structure. Return only plain text, no markdown, just use these exact section labels:
+
+[HOOK]
+(15-20 second powerful opening — a bold statement, surprising stat, or provocative question that grabs attention)
+
+[INTRO]
+(30-40 seconds — briefly introduce yourself as an HR expert and what this video will deliver)
+
+[MAIN_CONTENT_1]
+(First key point with specific examples, practical advice, and HR context — 2-3 minutes of content)
+
+[COACHING_TIP_1]
+(One-sentence actionable tip the viewer can apply immediately)
+
+[MAIN_CONTENT_2]
+(Second key point — dig deeper with real scenarios an HR professional would recognize — 2-3 minutes)
+
+[COACHING_TIP_2]
+(One-sentence actionable tip)
+
+[MAIN_CONTENT_3]
+(Third key point — the mindset or strategic shift required — 2-3 minutes)
+
+[CALL_TO_ACTION]
+(30 seconds — encourage viewers to comment, subscribe, share a specific takeaway, and what next video is coming)
+
+Keep the language conversational, direct, confident, and empathetic. Write as if you genuinely understand the frustration and ambition of a mid-career HR professional.`
+        }]
+      })
+    });
+
+    const data = await response.json();
+    const raw = data.content.map(c => c.text || '').join('');
+    currentScript = raw;
+
+    renderScript(raw, scriptContent);
+  } catch(e) {
+    scriptContent.innerHTML = `<div style="color:var(--red);padding:20px">Error generating script. Please try again.<br><small>${e.message}</small></div>`;
+  }
+}
+
+function renderScript(raw, container) {
+  const sections = {
+    'HOOK': { label: '🎯 HOOK (0:00–0:20)', tip: null },
+    'INTRO': { label: '👋 INTRO (0:20–1:00)', tip: null },
+    'MAIN_CONTENT_1': { label: '📌 POINT 1 (1:00–4:00)', tip: null },
+    'COACHING_TIP_1': { label: '💡 COACHING TIP', tip: 'Pause here for emphasis. Let this land.' },
+    'MAIN_CONTENT_2': { label: '📌 POINT 2 (4:00–7:00)', tip: null },
+    'COACHING_TIP_2': { label: '💡 COACHING TIP', tip: 'Slow down. Direct eye contact with camera.' },
+    'MAIN_CONTENT_3': { label: '📌 POINT 3 (7:00–9:30)', tip: null },
+    'CALL_TO_ACTION': { label: '🔔 CALL TO ACTION (9:30–10:00)', tip: 'Smile. Be warm and genuine here.' },
+  };
+
+  let html = '';
+  let remaining = raw;
+
+  Object.entries(sections).forEach(([key, meta]) => {
+    const regex = new RegExp(`\\[${key}\\]([\\s\\S]*?)(?=\\[|$)`);
+    const match = remaining.match(regex);
+    if (match) {
+      const text = match[1].trim();
+      html += `<div class="segment fade-in">
+        <div class="segment-label">${meta.label}</div>
+        <div class="segment-text">${text.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')}</div>
+        ${meta.tip ? `<div class="segment-tip">🎬 Director's note: ${meta.tip}</div>` : ''}
+      </div>`;
+    }
+  });
+
+  if (!html) {
+    // Fallback: render raw text cleanly
+    html = `<div class="segment-text">${raw.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')}</div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function resetScript() {
+  currentScript = '';
+  document.getElementById('script-topic-selector').style.display = 'block';
+  document.getElementById('script-output').style.display = 'none';
+  document.getElementById('custom-topic-input').value = '';
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('active'));
+}
+
+// ============================================================
+//  TELEPROMPTER
+// ============================================================
+function sendToTeleprompter() {
+  if (!currentScript) return;
+  loadTeleprompter(currentScript, currentScriptTitle);
+  switchView('teleprompter');
+}
+
+function loadSampleScript() {
+  const sample = `[HOOK]
+Here's the uncomfortable truth: most HR professionals work harder than anyone in the building — and still get passed over for promotion. Not because they lack skills. But because they're invisible in all the wrong ways.
+
+[INTRO]
+Welcome back. I'm your host, and today we're talking about the invisible ceiling that stops brilliant HR professionals from reaching the senior roles they deserve. If you're an HR Manager or Senior HRBP feeling stuck — this video is for you.
+
+[MAIN_CONTENT_1]
+The first thing I see consistently is what I call the "execution trap." You become so good at executing HR processes that leadership stops seeing you as a strategic thinker. You handle onboarding perfectly. Your compliance record is spotless. Performance reviews go smoothly. And your reward? More execution work. The mistake is staying in your lane so perfectly that nobody imagines you in a bigger lane.
+
+[COACHING_TIP_1]
+This week, bring one business problem to your next leadership meeting — not an HR problem. A business problem.
+
+[MAIN_CONTENT_2]
+The second pattern is what I call "stakeholder invisibility." Mid-level HR professionals often build deep relationships with their immediate team but miss the C-suite entirely. Here's the thing — promotions happen in conversations you're not in the room for. Your CHRO needs to be your champion. Your CFO needs to know your name. Your CEO needs to have heard you speak intelligently about the business at least three times before a senior role opens up.
+
+[COACHING_TIP_2]
+Request one informal 20-minute conversation with a C-suite leader this month. No agenda. Just curiosity about their strategic priorities.
+
+[MAIN_CONTENT_3]
+The third shift — and this is the one that changes everything — is moving from HR language to business language. When you present to leadership, are you talking about engagement scores and eNPS? Or are you talking about retention cost, productivity risk, and talent pipeline ROI? The CFO doesn't speak HR. You need to speak CFO. Fluently.
+
+[CALL_TO_ACTION]
+So here's your homework: audit your last three presentations to leadership. How much of it was HR language versus business language? Drop your honest answer in the comments — I read every one. If this resonated, subscribe because next week we're covering exactly how to position yourself for the HRBP to CHRO jump. See you then.`;
+
+  currentScript = sample;
+  currentScriptTitle = 'Why HR Managers Get Passed Over — Sample Script';
+  loadTeleprompter(sample, currentScriptTitle);
+}
+
+function loadTeleprompter(script, title) {
+  // Parse script into clean lines
+  const cleaned = script
+    .replace(/\[HOOK\]|\[INTRO\]|\[MAIN_CONTENT_\d\]|\[COACHING_TIP_\d\]|\[CALL_TO_ACTION\]/g, ' ')
+    .replace(/\n+/g, ' ')
+    .trim();
+
+  // Split into sentence-ish chunks for teleprompter
+  tpLines = cleaned.match(/[^.!?]+[.!?]+/g) || cleaned.split('. ');
+  tpLines = tpLines.map(l => l.trim()).filter(l => l.length > 3);
+
+  tpCurrentLine = 0;
+  tpSubLine = 0;
+  tpPlaying = false;
+
+  document.getElementById('tp-no-script').style.display = 'none';
+  document.getElementById('tp-ready').style.display = 'block';
+  document.getElementById('tp-script-title').textContent = title;
+
+  renderTpLines();
+  updateTpLineCounter();
+  document.getElementById('tp-progress-bar').style.width = '0%';
+  document.getElementById('play-btn').className = 'play-btn play';
+  document.getElementById('play-btn').textContent = '▶';
+}
+
+function renderTpLines() {
+  const inner = document.getElementById('tp-content-inner');
+  inner.style.fontSize = tpFontSize + 'rem';
+  inner.innerHTML = tpLines.map((line, i) => `
+    <div class="tp-line ${i === tpCurrentLine ? 'active' : i === tpCurrentLine - 1 || i === tpCurrentLine + 1 ? 'near' : ''}" id="tp-line-${i}">${line}</div>
+  `).join('');
+  scrollTpToCurrent();
+}
+
+function scrollTpToCurrent() {
+  const activeEl = document.getElementById('tp-line-' + tpCurrentLine);
+  const area = document.getElementById('tp-scroll-area');
+  const inner = document.getElementById('tp-content-inner');
+  if (!activeEl) return;
+  const targetOffset = activeEl.offsetTop - area.clientHeight / 2 + activeEl.clientHeight / 2 + 200;
+  inner.style.transform = `translateY(-${targetOffset}px)`;
+}
+
+function updateTpLines() {
+  document.querySelectorAll('.tp-line').forEach((el, i) => {
+    el.className = 'tp-line' + (i === tpCurrentLine ? ' active' : (Math.abs(i - tpCurrentLine) === 1 ? ' near' : ''));
+  });
+  scrollTpToCurrent();
+  updateTpLineCounter();
+  const pct = tpLines.length > 1 ? (tpCurrentLine / (tpLines.length - 1)) * 100 : 0;
+  document.getElementById('tp-progress-bar').style.width = pct + '%';
+}
+
+function updateTpLineCounter() {
+  document.getElementById('tp-line-counter').textContent = `Line ${tpCurrentLine + 1} / ${tpLines.length}`;
+}
+
+function toggleTeleprompter() {
+  tpPlaying = !tpPlaying;
+  const btn = document.getElementById('play-btn');
+  if (tpPlaying) {
+    btn.className = 'play-btn pause'; btn.textContent = '⏸';
+    startTpScroll();
+  } else {
+    btn.className = 'play-btn play'; btn.textContent = '▶';
+    clearInterval(tpInterval);
+  }
+}
+
+function startTpScroll() {
+  clearInterval(tpInterval);
+  const delay = Math.max(200, 3000 / tpSpeed);
+  tpInterval = setInterval(() => {
+    if (tpCurrentLine < tpLines.length - 1) {
+      tpCurrentLine++;
+      updateTpLines();
+    } else {
+      clearInterval(tpInterval);
+      tpPlaying = false;
+      document.getElementById('play-btn').className = 'play-btn play';
+      document.getElementById('play-btn').textContent = '▶';
+    }
+  }, delay);
+}
+
+function changeSpeed(delta) {
+  tpSpeed = Math.max(0.5, Math.min(3.0, tpSpeed + delta));
+  document.getElementById('speed-display').textContent = tpSpeed.toFixed(1) + '×';
+  if (tpPlaying) { clearInterval(tpInterval); startTpScroll(); }
+}
+
+function changeFontSize(val) {
+  tpFontSize = parseFloat(val);
+  document.getElementById('tp-content-inner').style.fontSize = tpFontSize + 'rem';
+}
+
+function resetTeleprompter() {
+  clearInterval(tpInterval);
+  tpPlaying = false;
+  tpCurrentLine = 0;
+  document.getElementById('play-btn').className = 'play-btn play';
+  document.getElementById('play-btn').textContent = '▶';
+  document.getElementById('tp-progress-bar').style.width = '0%';
+  updateTpLines();
+}
+
+// ============================================================
+//  KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (currentView !== 'teleprompter') return;
+  if (e.code === 'Space') { e.preventDefault(); toggleTeleprompter(); }
+  if (e.code === 'ArrowDown') { if (tpCurrentLine < tpLines.length - 1) { tpCurrentLine++; updateTpLines(); } }
+  if (e.code === 'ArrowUp') { if (tpCurrentLine > 0) { tpCurrentLine--; updateTpLines(); } }
+});
+
+// ============================================================
+//  INIT
+// ============================================================
+populateQuickTopics();
+</script>
+</body>
+</html>
